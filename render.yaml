@@ -1,0 +1,22 @@
+# Render blueprint for Lighthouses (designed and built by Claude (Anthropic) with Dave).
+# A separate service from The Long Campaign and Orrin: its own server, disk and deploys.
+services:
+  - type: web
+    name: lighthouses
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: PUBLIC_URL
+        value: https://lighthouses.ailoveit.eu
+      - key: DATA_DIR
+        value: /var/data
+      - key: ORGANISER_KEY
+        sync: false
+    disk:
+      name: matches
+      mountPath: /var/data
+      sizeGB: 1

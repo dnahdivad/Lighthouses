@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lighthouses</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#071c22;--sea:#0b3940;--panel:#0f2d34;--line:#1d4a52;--ink:#eaf6f2;--dim:#9cc3bd;--beam:#fff27a;--p0:#ff6a5c;--p1:#c58bff}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.px{font-family:"Pixelify Sans",monospace;line-height:1.05;margin:0}
+button{font:700 16px Nunito,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--beam);outline-offset:2px}
+button.go{background:var(--beam);color:#10262b;border-color:var(--beam)}
+button:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:16px clamp(16px,3vw,32px);max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,5vw,48px);color:var(--beam)}
+#bar{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;background:var(--panel);border:2px solid var(--line);font-weight:800}
+.dot{width:12px;height:12px;border-radius:3px}
+
+#sea{background:linear-gradient(#0a2830 0%,var(--sea) 55%,#0a323a 100%);border-block:2px solid var(--line);padding:18px clamp(12px,3vw,32px) 22px;position:relative;overflow:hidden}
+#sea::before{content:"";position:absolute;inset:auto 0 0 0;height:38px;background:repeating-linear-gradient(90deg,#0d4650 0 18px,#0b3d46 18px 36px);opacity:.6}
+#status{max-width:1240px;margin:0 auto 14px;text-align:center}
+#status h2{font-size:clamp(22px,3.4vw,32px)}
+#status p{margin:6px 0 0;color:var(--dim)}
+#board{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.4vw,16px);position:relative}
+.lh{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.lh svg{width:min(100%,92px);height:auto;shape-rendering:crispEdges}
+.val{font-family:"Pixelify Sans";font-size:clamp(26px,4vw,40px);color:var(--beam)}
+.val small{display:block;font:700 12px Nunito;color:var(--dim)}
+.ctrl{display:flex;align-items:center;gap:4px;justify-content:center}
+.ctrl button{width:44px;padding:0;font-size:22px}
+.cnt{font-family:"Pixelify Sans";font-size:28px;min-width:1.6em}
+.res{font-size:13px;color:var(--dim);min-height:3.6em}
+.chips{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.chip{font:800 14px Nunito;padding:2px 8px;border-radius:7px;color:#10262b}
+@media(max-width:560px){.ctrl{flex-direction:column}}
+
+#dock{max-width:1240px;margin:0 auto;padding:18px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+#port{font-weight:800;font-size:18px}
+#port span{font-family:"Pixelify Sans";font-size:28px;color:var(--beam)}
+#acts{display:flex;gap:8px;flex-wrap:wrap}
+#msg{color:#ff9a8f;max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+
+#lower{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+#lower section{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:18px}
+#lower h3{font-size:22px;margin-bottom:10px;color:var(--beam)}
+#lower ul{margin:0;padding-left:1.2em}
+#lower li{margin-bottom:6px}
+#log{font-size:14px;color:var(--dim)}
+#log div{padding:8px 0;border-bottom:1px solid var(--line)}
+#log b{color:var(--ink)}
+.ov{position:fixed;inset:0;background:rgba(3,14,17,.94);display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:24px;max-width:460px;width:100%;display:grid;gap:14px}
+.card h2{font-size:32px;color:var(--beam)}
+.card p{margin:0;color:var(--dim)}
+</style>
+</head>
+<body>
+<header><h1>Lighthouses</h1><div id="bar"></div></header>
+<section id="sea"><div id="status"><h2>Lighting the lamps…</h2></div><div id="board"></div></section>
+<div id="dock"><div id="port"></div><div id="acts"></div></div>
+<p id="msg"></p>
+<div id="lower">
+  <section>
+    <h3>How it plays</h3>
+    <ul>
+      <li>Five lighthouses, worth 1 to 5 points, shuffled every night.</li>
+      <li>You each secretly send ships to any lighthouses and can keep some back in port. Lock in whenever suits you. The night plays out once you're both in.</li>
+      <li>More ships at a lighthouse wins its points. A tie means nobody wins.</li>
+      <li><b>Attrition:</b> in a fight, both sides lose ships equal to the loser's number. Taking an empty lighthouse costs nothing.</li>
+      <li>Surviving ships come home. You both get +3 ships after every night.</li>
+      <li>The most points after the last night wins. If points are tied, more ships left wins.</li>
+    </ul>
+  </section>
+  <section><h3>Captain's log</h3><div id="log"></div></section>
+</div>
+<div id="ov" class="ov" hidden></div>
+
+<script src="/engine.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const tok=location.pathname.split('/').pop();
+const API='/api/play/'+tok;
+const COL=['var(--p0)','var(--p1)'],HEX=['#ff6a5c','#c58bff'];
+let V=null,draft=null,draftNight=0,showing=null,timer=null,busy=false,seen=0,seenMatch=0;
+const seenKey=()=>'lh-seen-'+tok+'-'+V.match;
+function syncSeen(){if(seenMatch===V.match)return;seenMatch=V.match;showing=null;draftNight=0;try{seen=+localStorage.getItem(seenKey())||0}catch(e){seen=0}}
+const markSeen=n=>{seen=n;try{localStorage.setItem(seenKey(),n)}catch(e){}};
+
+function tower(lamp,glow){
+  return `<svg viewBox="0 0 24 44" aria-hidden="true" style="overflow:visible;${glow?`filter:drop-shadow(0 0 10px ${lamp})`:''}">
+  ${glow?`<polygon points="12,9 -30,2 -30,16" fill="${lamp}" opacity=".18"/><polygon points="12,9 54,2 54,16" fill="${lamp}" opacity=".18"/>`:''}
+  <rect x="10" y="2" width="4" height="2" fill="#2a3b40"/><rect x="7" y="4" width="10" height="2" fill="#3a2a2a"/>
+  <rect x="8" y="6" width="8" height="6" fill="#1a2c30"/><rect x="9" y="7" width="6" height="4" fill="${lamp}"/>
+  <rect x="6" y="12" width="12" height="2" fill="#2a3b40"/><rect x="8" y="14" width="8" height="5" fill="#f2efe6"/>
+  <rect x="8" y="19" width="8" height="5" fill="#d9453b"/><rect x="7" y="24" width="10" height="5" fill="#f2efe6"/>
+  <rect x="7" y="29" width="10" height="5" fill="#d9453b"/><rect x="11" y="27" width="2" height="3" fill="#1a2c30"/>
+  <rect x="3" y="34" width="18" height="4" fill="#4d5a5c"/><rect x="1" y="38" width="22" height="6" fill="#36423f"/></svg>`;
+}
+
+async function api(act,body){
+  const r=await fetch(API+(act?'/'+act:''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong.');return d;
+}
+async function load(){
+  try{V=await api();$('msg').textContent='';syncSeen()}catch(e){$('msg').textContent='Could not reach the sea: '+e.message;return schedule()}
+  if(draftNight!==V.night){draft=V.myOrders?V.myOrders.slice():[0,0,0,0,0];draftNight=V.night}
+  if(V.myOrders)draft=V.myOrders.slice();
+  const h=V.history;
+  if(!showing&&h.length>seen&&h.length)showing=h[h.length-1];
+  render();schedule();
+}
+function schedule(){
+  clearTimeout(timer);
+  const waiting=V&&!V.over&&V.myOrders;
+  timer=setTimeout(load,waiting?8000:25000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+
+function bar(){
+  if(!V)return;
+  $('bar').innerHTML=`<div class="tag">${V.over?'Match over':`Night ${V.night} of ${V.nights}`}</div>`+[0,1].map(p=>`<div class="tag"><span class="dot" style="background:${COL[p]}"></span>${esc(V.names[p])}${p===V.me?' (you)':''} <span class="px">${V.score[p]} pts</span> · ${V.fleet[p]} ships</div>`).join('');
+}
+function log(){
+  const h=V.history;
+  $('log').innerHTML=h.length?h.slice().reverse().map(e=>`<div><b>Night ${e.night}</b> · ${e.rows.map(r=>`${r.v}pt: ${r.a[0]}–${r.a[1]}`).join(' · ')} → ${esc(V.names[0])} +${e.gain[0]}, ${esc(V.names[1])} +${e.gain[1]}</div>`).join(''):'<div>No nights played yet.</div>';
+  if(V.played)$('log').insertAdjacentHTML('afterbegin',`<div><b>Matches won</b> · ${esc(V.names[0])} ${V.wins[0]}, ${esc(V.names[1])} ${V.wins[1]}</div>`);
+}
+
+function render(){
+  bar();log();
+  const me=V.me,opp=1-me,on=V.names[opp];
+  if(showing){
+    const e=showing;
+    $('status').innerHTML=`<h2>Night ${e.night} result</h2><p>${esc(V.names[0])} +${e.gain[0]} · ${esc(V.names[1])} +${e.gain[1]} · ships lost ${e.lost[0]} and ${e.lost[1]}</p>`;
+    $('board').innerHTML=e.rows.map(r=>{
+      const lamp=r.w>=0?HEX[r.w]:'#5d7a80';
+      return `<div class="lh">${tower(lamp,r.w>=0)}<div class="val">${r.v}<small>point${r.v>1?'s':''}</small></div><div class="chips">${[0,1].map(p=>`<span class="chip" style="background:${COL[p]}">${r.a[p]}</span>`).join('')}</div><div class="res">${esc(LH.describe(r,V.names))}</div></div>`;
+    }).join('');
+    $('port').innerHTML=V.over&&e.night===V.nights?'That was the last night.':'Next night: +3 ships each';
+    $('acts').innerHTML=`<button class="go" id="cont">${V.over&&e===V.history[V.history.length-1]?'Final result':'On to night '+(e.night+1)}</button>`;
+    $('ov').hidden=true;return;
+  }
+  if(V.over){
+    $('status').innerHTML=`<h2>Match over</h2><p>Final score ${V.score[0]} to ${V.score[1]}</p>`;
+    $('board').innerHTML='';$('port').innerHTML='';
+    $('acts').innerHTML=`<button class="go" id="again">Rematch</button>`;
+    const w=V.winner;
+    $('ov').hidden=false;
+    $('ov').innerHTML=`<div class="card"><h2>${w<0?'Dead heat':w===me?'You rule the coast':esc(V.names[w])+' rules the coast'}</h2>
+      <p>${esc(V.names[0])}: ${V.score[0]} points, ${V.fleet[0]} ships left<br>${esc(V.names[1])}: ${V.score[1]} points, ${V.fleet[1]} ships left</p>
+      <p>Matches won: ${esc(V.names[0])} ${V.wins[0]}, ${esc(V.names[1])} ${V.wins[1]}</p>
+      <button class="go" id="again">Rematch</button><button id="close">Look at the log</button></div>`;
+    return;
+  }
+  $('ov').hidden=true;
+  const locked=!!V.myOrders,o=draft,left=V.fleet[me]-sum(o),theyIn=V.locked[opp];
+  let sub;
+  if(locked)sub=theyIn?'Both in. Playing the night out…':`Locked in. Waiting for ${esc(on)}. This page checks every few seconds.`;
+  else sub=(theyIn?`${esc(on)} has locked in. `:`${esc(on)} hasn't locked in yet. `)+(V.night===V.nights?'Last night: ships left in port no longer help you.':'Anything you keep back stays safe in port.');
+  $('status').innerHTML=`<h2 style="color:${COL[me]}">${locked?'Your orders are in':'Your orders'}, night ${V.night}</h2><p>${sub}</p>`;
+  $('board').innerHTML=V.vals.map((v,i)=>{
+    const body=locked?`<div class="ctrl"><span class="cnt">${o[i]}</span></div>`:
+      `<div class="ctrl"><button data-d="-1" data-i="${i}" aria-label="Remove a ship from lighthouse worth ${v}" ${o[i]?'':'disabled'}>−</button><span class="cnt">${o[i]}</span><button data-d="1" data-i="${i}" aria-label="Add a ship to lighthouse worth ${v}" ${left?'':'disabled'}>+</button></div>`;
+    return `<div class="lh">${tower(o[i]?HEX[me]:'#5d7a80',false)}<div class="val">${v}<small>point${v>1?'s':''}</small></div>${body}</div>`;
+  }).join('');
+  $('port').innerHTML=`In port: <span>${left}</span> of ${V.fleet[me]} ships`;
+  $('acts').innerHTML=locked?`<button id="unlock">Change my orders</button>`:`<button id="clr">Clear</button><button class="go" id="lock">Lock in orders</button>`;
+}
+
+async function act(name,body){
+  if(busy)return;busy=true;
+  try{V=await api(name,body);$('msg').textContent='';syncSeen();
+    if(V.history.length>seen)showing=V.history[V.history.length-1];
+    if(draftNight!==V.night){draft=[0,0,0,0,0];draftNight=V.night}
+    if(V.myOrders)draft=V.myOrders.slice();
+    render();schedule();
+  }catch(e){$('msg').textContent=e.message;load()}
+  busy=false;
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||!V)return;
+  if(t.dataset.d){const i=+t.dataset.i,d=+t.dataset.d;
+    if(d>0&&sum(draft)<V.fleet[V.me])draft[i]++;if(d<0&&draft[i])draft[i]--;render();return}
+  switch(t.id){
+    case'clr':draft=[0,0,0,0,0];render();break;
+    case'lock':act('orders',{night:V.night,orders:draft});break;
+    case'unlock':act('unlock',{night:V.night});break;
+    case'cont':{
+      const i=V.history.indexOf(showing);markSeen(i+1);
+      showing=V.history.length>seen?V.history[seen]:null;render();break}
+    case'again':act('rematch',{});break;
+    case'close':$('ov').hidden=true;break;
+  }
+});
+load();
+}
+</script>
+</body>
+</html>

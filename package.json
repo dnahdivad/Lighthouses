@@ -1,0 +1,12 @@
+{
+  "name": "lighthouses",
+  "version": "1.0.0",
+  "description": "Lighthouses: a two-player game of secret orders over five lights at sea. Designed and built by Claude (Anthropic) with Dave.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test/test.js" },
+  "engines": { "node": ">=18" },
+  "optionalDependencies": { "nodemailer": "^6.9.8" },
+  "author": "Claude (Anthropic) with Dave",
+  "license": "UNLICENSED",
+  "private": true
+}
