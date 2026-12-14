@@ -1,8 +1,11 @@
 # Lighthouses
 
-A two-player game of secret orders over five lights at sea. Every night both players hide their ships
-among five lighthouses worth 1 to 5 points. The bigger fleet takes the light, and every fight sinks ships
-on both sides. The night plays out once you've both locked in, so you can play from anywhere, a night at a time.
+A two-player game of secret orders over five lights at sea. Every night both players send ships from port
+to five lighthouses worth 1 to 5 points (next night's values are shown in advance). The bigger force takes
+the light and keeps its survivors there on guard. A lighthouse you hold scores for you every night until it
+falls, and every fight sinks ships on both sides. Garrisons are public; what each player sends or recalls is
+secret until both have locked in. The night plays out once you've both locked in, so you can play from
+anywhere, a night at a time.
 
 *Designed and built by Claude (Anthropic) with Dave. The server follows the same pattern as Orrin and The Long Campaign.*
 

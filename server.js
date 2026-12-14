@@ -22,9 +22,14 @@ const PUB = path.join(__dirname, 'public');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const file = id => path.join(DATA_DIR, id.replace(/[^a-zA-Z0-9]/g, '') + '.json');
 const Store = {
-  get(id) { try { return JSON.parse(fs.readFileSync(file(id), 'utf8')); } catch (e) { return null; } },
+  get(id) { try { return upgrade(JSON.parse(fs.readFileSync(file(id), 'utf8'))); } catch (e) { return null; } },
   put(doc) { const f = file(doc.id), tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(doc)); fs.renameSync(tmp, f); }
 };
+// A match started under older rules restarts once on the current rules (same links, same tally).
+function upgrade(doc) {
+  if (doc && doc.state && doc.state.rules !== E.RULES) { doc.state = E.newGame({ names: doc.state.names, nights: doc.state.nights }); doc.orders = [null, null]; doc.match = (doc.match || 1) + 1; }
+  return doc;
+}
 const locks = new Map();
 function withLock(id, fn) { const prev = locks.get(id) || Promise.resolve(); const next = prev.then(fn, fn); locks.set(id, next.catch(() => { })); return next; }
 
@@ -60,7 +65,8 @@ function find(tok) {
 // What player p may see: never the other player's orders for the night in progress.
 function view(doc, p) {
   const s = doc.state;
-  return { me: p, names: s.names, nights: s.nights, night: s.night, fleet: s.fleet, score: s.score, vals: s.vals, over: s.over, winner: s.over ? s.winner : null,
+  return { me: p, names: s.names, nights: s.nights, night: s.night, port: s.port, total: [E.total(s, 0), E.total(s, 1)], owner: s.owner, garrison: s.garrison,
+    score: s.score, vals: s.vals, next: s.next, over: s.over, winner: s.over ? s.winner : null,
     history: s.history, myOrders: doc.orders[p], locked: doc.orders.map(o => !!o), wins: doc.wins, played: doc.played, match: doc.match || 1 };
 }
 

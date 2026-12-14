@@ -39,6 +39,8 @@ header h1{font-size:clamp(32px,5vw,48px);color:var(--beam)}
 .res{font-size:13px;color:var(--dim);min-height:3.6em}
 .chips{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
 .chip{font:800 14px Nunito;padding:2px 8px;border-radius:7px;color:#10262b}
+.fc{font:700 13px Nunito;color:var(--dim)}.fc b{color:var(--beam)}
+.hold{font-size:13px;color:var(--dim);min-height:1.6em}
 @media(max-width:560px){.ctrl{flex-direction:column}}
 
 #dock{max-width:1240px;margin:0 auto;padding:18px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
@@ -70,12 +72,12 @@ header h1{font-size:clamp(32px,5vw,48px);color:var(--beam)}
   <section>
     <h3>How it plays</h3>
     <ul>
-      <li>Five lighthouses, worth 1 to 5 points, shuffled every night.</li>
-      <li>You each secretly send ships to any lighthouses and can keep some back in port. Lock in whenever suits you. The night plays out once you're both in.</li>
-      <li>More ships at a lighthouse wins its points. A tie means nobody wins.</li>
-      <li><b>Attrition:</b> in a fight, both sides lose ships equal to the loser's number. Taking an empty lighthouse costs nothing.</li>
-      <li>Surviving ships come home. You both get +3 ships after every night.</li>
-      <li>The most points after the last night wins. If points are tied, more ships left wins.</li>
+      <li>Five lighthouses, worth 1 to 5 points. The values reshuffle every night, and <b>next night's values are shown in advance</b>.</li>
+      <li><b>Garrisons:</b> a lighthouse you win stays yours, with your surviving ships on guard. It scores for you every night you still hold it. Garrisons are visible to both of you.</li>
+      <li>Each night you secretly send ships from port, to reinforce your own lighthouses or attack others. You can also recall guards, who are back in port the night after. Lock in whenever suits you. The night plays out once you're both in.</li>
+      <li>The bigger force at a lighthouse holds it. Both sides lose ships equal to the smaller force. A tie sinks everything there and the light goes dark.</li>
+      <li>A lighthouse with nobody on guard goes dark.</li>
+      <li>You both get +3 ships in port after every night. The most points after the last night wins. If points are tied, more ships left wins.</li>
     </ul>
   </section>
   <section><h3>Captain's log</h3><div id="log"></div></section>
@@ -126,15 +128,18 @@ function schedule(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 
+const sent=o=>o.reduce((x,n)=>x+Math.max(0,n),0);
+const pts=v=>`${v}<small>point${v>1?'s':''}</small>`;
 function bar(){
   if(!V)return;
-  $('bar').innerHTML=`<div class="tag">${V.over?'Match over':`Night ${V.night} of ${V.nights}`}</div>`+[0,1].map(p=>`<div class="tag"><span class="dot" style="background:${COL[p]}"></span>${esc(V.names[p])}${p===V.me?' (you)':''} <span class="px">${V.score[p]} pts</span> · ${V.fleet[p]} ships</div>`).join('');
+  $('bar').innerHTML=`<div class="tag">${V.over?'Match over':`Night ${V.night} of ${V.nights}`}</div>`+[0,1].map(p=>`<div class="tag"><span class="dot" style="background:${COL[p]}"></span>${esc(V.names[p])}${p===V.me?' (you)':''} <span class="px">${V.score[p]} pts</span> · ${V.total[p]} ships</div>`).join('');
 }
 function log(){
   const h=V.history;
-  $('log').innerHTML=h.length?h.slice().reverse().map(e=>`<div><b>Night ${e.night}</b> · ${e.rows.map(r=>`${r.v}pt: ${r.a[0]}–${r.a[1]}`).join(' · ')} → ${esc(V.names[0])} +${e.gain[0]}, ${esc(V.names[1])} +${e.gain[1]}</div>`).join(''):'<div>No nights played yet.</div>';
+  $('log').innerHTML=h.length?h.slice().reverse().map(e=>`<div><b>Night ${e.night}</b> · ${e.rows.map(r=>`${r.v}pt: ${r.f[0]}–${r.f[1]}`).join(' · ')} → ${esc(V.names[0])} +${e.gain[0]}, ${esc(V.names[1])} +${e.gain[1]}</div>`).join(''):'<div>No nights played yet.</div>';
   if(V.played)$('log').insertAdjacentHTML('afterbegin',`<div><b>Matches won</b> · ${esc(V.names[0])} ${V.wins[0]}, ${esc(V.names[1])} ${V.wins[1]}</div>`);
 }
+function holdLine(owner,g){return owner<0?'Unclaimed':`<span class="chip" style="background:${COL[owner]}">${g}</span> on guard for ${esc(V.names[owner])}`}
 
 function render(){
   bar();log();
@@ -143,10 +148,10 @@ function render(){
     const e=showing;
     $('status').innerHTML=`<h2>Night ${e.night} result</h2><p>${esc(V.names[0])} +${e.gain[0]} · ${esc(V.names[1])} +${e.gain[1]} · ships lost ${e.lost[0]} and ${e.lost[1]}</p>`;
     $('board').innerHTML=e.rows.map(r=>{
-      const lamp=r.w>=0?HEX[r.w]:'#5d7a80';
-      return `<div class="lh">${tower(lamp,r.w>=0)}<div class="val">${r.v}<small>point${r.v>1?'s':''}</small></div><div class="chips">${[0,1].map(p=>`<span class="chip" style="background:${COL[p]}">${r.a[p]}</span>`).join('')}</div><div class="res">${esc(LH.describe(r,V.names))}</div></div>`;
+      const lamp=r.owner>=0?HEX[r.owner]:'#5d7a80';
+      return `<div class="lh">${tower(lamp,r.owner>=0)}<div class="val">${pts(r.v)}</div><div class="chips">${[0,1].map(p=>`<span class="chip" style="background:${COL[p]}">${r.f[p]}</span>`).join('')}</div><div class="res">${esc(LH.describe(r,V.names))}</div></div>`;
     }).join('');
-    $('port').innerHTML=V.over&&e.night===V.nights?'That was the last night.':'Next night: +3 ships each';
+    $('port').innerHTML=V.over&&e.night===V.nights?'That was the last night.':'Next night: +3 ships each in port';
     $('acts').innerHTML=`<button class="go" id="cont">${V.over&&e===V.history[V.history.length-1]?'Final result':'On to night '+(e.night+1)}</button>`;
     $('ov').hidden=true;return;
   }
@@ -157,23 +162,26 @@ function render(){
     const w=V.winner;
     $('ov').hidden=false;
     $('ov').innerHTML=`<div class="card"><h2>${w<0?'Dead heat':w===me?'You rule the coast':esc(V.names[w])+' rules the coast'}</h2>
-      <p>${esc(V.names[0])}: ${V.score[0]} points, ${V.fleet[0]} ships left<br>${esc(V.names[1])}: ${V.score[1]} points, ${V.fleet[1]} ships left</p>
+      <p>${esc(V.names[0])}: ${V.score[0]} points, ${V.total[0]} ships left<br>${esc(V.names[1])}: ${V.score[1]} points, ${V.total[1]} ships left</p>
       <p>Matches won: ${esc(V.names[0])} ${V.wins[0]}, ${esc(V.names[1])} ${V.wins[1]}</p>
       <button class="go" id="again">Rematch</button><button id="close">Look at the log</button></div>`;
     return;
   }
   $('ov').hidden=true;
-  const locked=!!V.myOrders,o=draft,left=V.fleet[me]-sum(o),theyIn=V.locked[opp];
+  const locked=!!V.myOrders,o=draft,port=V.port[me],left=port-sent(o),theyIn=V.locked[opp];
+  const guard=V.garrison.reduce((x,g,i)=>x+(V.owner[i]===me?g:0),0);
   let sub;
   if(locked)sub=theyIn?'Both in. Playing the night out…':`Locked in. Waiting for ${esc(on)}. This page checks every few seconds.`;
-  else sub=(theyIn?`${esc(on)} has locked in. `:`${esc(on)} hasn't locked in yet. `)+(V.night===V.nights?'Last night: ships left in port no longer help you.':'Anything you keep back stays safe in port.');
+  else sub=(theyIn?`${esc(on)} has locked in. `:`${esc(on)} hasn't locked in yet. `)+(V.night===V.nights?'Last night: ships left in port no longer help you.':'Numbers show your whole force at each light, guards included.');
   $('status').innerHTML=`<h2 style="color:${COL[me]}">${locked?'Your orders are in':'Your orders'}, night ${V.night}</h2><p>${sub}</p>`;
   $('board').innerHTML=V.vals.map((v,i)=>{
-    const body=locked?`<div class="ctrl"><span class="cnt">${o[i]}</span></div>`:
-      `<div class="ctrl"><button data-d="-1" data-i="${i}" aria-label="Remove a ship from lighthouse worth ${v}" ${o[i]?'':'disabled'}>−</button><span class="cnt">${o[i]}</span><button data-d="1" data-i="${i}" aria-label="Add a ship to lighthouse worth ${v}" ${left?'':'disabled'}>+</button></div>`;
-    return `<div class="lh">${tower(o[i]?HEX[me]:'#5d7a80',false)}<div class="val">${v}<small>point${v>1?'s':''}</small></div>${body}</div>`;
+    const mine=V.owner[i]===me,g=mine?V.garrison[i]:0,here=g+o[i],min=-g;
+    const note=o[i]<0?`recalling ${-o[i]}`:o[i]>0?`+${o[i]} from port`:'';
+    const body=`<div class="ctrl">${locked?'':`<button data-d="-1" data-i="${i}" aria-label="One ship fewer at the lighthouse worth ${v}" ${o[i]>min?'':'disabled'}>−</button>`}<span class="cnt">${here}</span>${locked?'':`<button data-d="1" data-i="${i}" aria-label="One ship more at the lighthouse worth ${v}" ${left||o[i]<0?'':'disabled'}>+</button>`}</div><div class="hold">${note}</div>`;
+    const lamp=V.owner[i]>=0?HEX[V.owner[i]]:(o[i]>0?HEX[me]:'#5d7a80');
+    return `<div class="lh">${tower(lamp,V.owner[i]>=0)}<div class="val">${pts(v)}</div><div class="fc">${V.next?`next night: <b>${V.next[i]}</b>`:'last night'}</div><div class="hold">${holdLine(V.owner[i],V.garrison[i])}</div>${body}</div>`;
   }).join('');
-  $('port').innerHTML=`In port: <span>${left}</span> of ${V.fleet[me]} ships`;
+  $('port').innerHTML=`In port: <span>${left}</span> of ${port} · on guard: ${guard}`;
   $('acts').innerHTML=locked?`<button id="unlock">Change my orders</button>`:`<button id="clr">Clear</button><button class="go" id="lock">Lock in orders</button>`;
 }
 
@@ -191,7 +199,8 @@ async function act(name,body){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t||!V)return;
   if(t.dataset.d){const i=+t.dataset.i,d=+t.dataset.d;
-    if(d>0&&sum(draft)<V.fleet[V.me])draft[i]++;if(d<0&&draft[i])draft[i]--;render();return}
+    const min=V.owner[i]===V.me?-V.garrison[i]:0;
+    if(d>0&&(draft[i]<0||sent(draft)<V.port[V.me]))draft[i]++;if(d<0&&draft[i]>min)draft[i]--;render();return}
   switch(t.id){
     case'clr':draft=[0,0,0,0,0];render();break;
     case'lock':act('orders',{night:V.night,orders:draft});break;
